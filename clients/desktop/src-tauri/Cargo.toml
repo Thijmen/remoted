@@ -37,7 +37,7 @@ open = { version = "5.4", features = ["shellexecute-on-windows"] }
 
 [target.'cfg(windows)'.dependencies]
 # Same major as tauri's own (tauri 2.12 -> windows 0.62), so `WebviewWindow::hwnd()` types match.
-windows = { version = "0.62", features = [
+windows = { version = "0.101", features = [
   "Win32_Foundation",
   "Win32_System_LibraryLoader",
   "Win32_System_Threading",
