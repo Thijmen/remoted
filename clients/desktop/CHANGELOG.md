@@ -1,5 +1,12 @@
 # rd-desktop
 
+## 1.7.5
+
+### Patch Changes
+
+- e3fd105: Update Gradle to v9.9.0
+- 9eaf1ef: Text you copy in Claude Code, tmux or Neovim in the terminal now reaches your clipboard.
+
 ## 1.7.4
 
 ### Patch Changes
