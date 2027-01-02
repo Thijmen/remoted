@@ -19,6 +19,11 @@ and none has to be reachable.
 - **Copy and paste:** select text to copy it with Ctrl+Shift+C (Cmd+C on a Mac); paste with
   Ctrl+Shift+V (Cmd+V). Plain Ctrl+V and Ctrl+C go to the shell, as in any terminal. Links in
   the output open in a new tab with Ctrl/Cmd+click.
+- **Copying in programs that use the mouse** (Claude Code, tmux, Neovim): they make their own
+  selection, and the text they copy lands on your clipboard when they send it to the terminal
+  (OSC 52). When the browser doesn't allow that without a click, the terminal shows a **Copy**
+  button. Programs can only set your clipboard, never read it. To select with the terminal
+  instead, hold Shift (Option on a Mac) while dragging, then copy as above.
 - **Find:** Ctrl+Shift+F (Cmd+F on a Mac) searches the output.
 - **Text size:** − and + in the header; remembered in this browser.
 - **Closing:** the **×** button asks, then ends the shell; so does typing `exit`. Closing the
