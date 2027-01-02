@@ -9,6 +9,7 @@ import { isMacViewer } from '../input/modifiers';
 import { type TermOutMsg, encodeTermAck, encodeTermIn } from '../proto/bin';
 import { TERMINAL_PROTO_VERSION, type TermHello, type TermViewerMsg, clampSize, describeExit } from '../proto/terminal';
 import { type TermStatus, TerminalChannel, isFinal } from '../terminal/channel';
+import { osc52Text } from '../terminal/clipboard';
 import { AckTracker, OutputPosition, ReplayFilter, binaryStringBytes, splitInput, textBytes } from '../terminal/output';
 import { type Child, h, setChildren } from './dom';
 import { icon } from './icons';
@@ -103,6 +104,16 @@ interface Chunk {
   seq: number;
 }
 
+/** Put text on the clipboard; false when the browser refuses. */
+async function writeClipboard(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function loadFontSize(): number {
   const n = Number(localStorage.getItem(FONT_SIZE_KEY));
   return Number.isFinite(n) && n >= MIN_FONT_SIZE && n <= MAX_FONT_SIZE ? n : DEFAULT_FONT_SIZE;
@@ -119,6 +130,10 @@ export class TerminalView {
   private readonly host = h('div', { className: 'term-screen' });
   private readonly notice = h('div', { className: 'term-notice', hidden: true, role: 'status' });
   private readonly prompt = h('div', { className: 'term-notice term-prompt', hidden: true, role: 'alertdialog' });
+  /** Offers a program's copy that the browser only allows on a click. */
+  private readonly copyPrompt = h('div', { className: 'term-notice term-prompt', hidden: true, role: 'status' });
+  /** Counts a program's copies: only the latest one may show or hide the prompt. */
+  private copies = 0;
   private readonly findBar: HTMLElement;
   private readonly findInput = h('input', {
     type: 'search',
@@ -180,6 +195,7 @@ export class TerminalView {
     this.term.loadAddon(new Unicode11Addon());
     this.term.unicode.activeVersion = '11';
     this.registerReplayGuards();
+    this.registerClipboard();
     this.term.attachCustomKeyEventHandler((e) => this.onKey(e));
     this.term.onData((d) => this.input(textBytes(d)));
     this.term.onBinary((d) => this.input(binaryStringBytes(d)));
@@ -198,6 +214,7 @@ export class TerminalView {
       { className: 'term-view' },
       h('div', { className: 'term-host' }, this.host),
       this.findBar,
+      this.copyPrompt,
       this.prompt,
       this.notice,
     );
@@ -469,6 +486,44 @@ export class TerminalView {
     }
     p.registerDcsHandler({ intermediates: '$', final: 'q' }, inReplay);
     for (const osc of [4, 10, 11, 12]) p.registerOscHandler(osc, (data) => inReplay() && data.includes('?'));
+  }
+
+  /**
+   * OSC 52: a program copies text to the clipboard of the person at this terminal. Write only (a query gets no
+   * answer), and not from replayed history, which would put back an old copy after a reload.
+   */
+  private registerClipboard(): void {
+    this.term.parser.registerOscHandler(52, (data) => {
+      const text = this.chunks[0]?.replay ? null : osc52Text(data);
+      if (text !== null) void this.copyForProgram(text);
+      return true;
+    });
+  }
+
+  private async copyForProgram(text: string): Promise<void> {
+    const copy = ++this.copies;
+    const copied = await writeClipboard(text);
+    if (copy !== this.copies) return;
+    this.copyPrompt.hidden = copied;
+    if (copied) return;
+    // Browsers may refuse a copy that no click or key press led to (Safari), or while the page lacks the focus.
+    const message = h('span', { className: 'text' }, 'A program in the terminal wants to copy text.');
+    const close = () => {
+      this.copyPrompt.hidden = true;
+      this.focus();
+    };
+    const onCopy = async () => {
+      const ok = await writeClipboard(text);
+      if (copy !== this.copies) return;
+      if (ok) close();
+      else message.textContent = 'The browser did not allow copying.';
+    };
+    setChildren(
+      this.copyPrompt,
+      message,
+      h('button', { type: 'button', className: 'small primary', onclick: () => void onCopy() }, 'Copy'),
+      h('button', { type: 'button', className: 'small', onclick: close }, 'Dismiss'),
+    );
   }
 
   private onStatus(s: TermStatus): void {
