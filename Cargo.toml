@@ -60,7 +60,7 @@ sha2 = "0.11"
 subtle = "2.6"
 governor = "0.10"
 
-h264-reader = "0.9"
+h264-reader = "0.10"
 opus = "0.4"
 
 [profile.release]

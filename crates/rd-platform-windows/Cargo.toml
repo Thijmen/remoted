@@ -18,7 +18,7 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 rand = { workspace = true }
 hex = { workspace = true }
-windows = { version = "0.62", features = [
+windows = { version = "0.101", features = [
   "Win32_Foundation",
   "Win32_Graphics_Direct3D",
   "Win32_Graphics_Direct3D11",
@@ -53,7 +53,7 @@ windows = { version = "0.62", features = [
 
 [target.'cfg(windows)'.dev-dependencies]
 # examples/animate.rs
-windows = { version = "0.62", features = ["Win32_System_LibraryLoader"] }
+windows = { version = "0.101", features = ["Win32_System_LibraryLoader"] }
 
 # Lists monitors, adapters, outputs and H.264 encoders.
 [[example]]
